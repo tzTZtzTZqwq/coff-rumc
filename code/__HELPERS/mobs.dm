@@ -81,6 +81,11 @@
 		target_loc = target.loc
 
 	var/atom/user_loc = user.loc
+	var/user_step_x = user.step_x
+	var/user_step_y = user.step_y
+	var/atom/movable/moving_target = ismovable(target) ? target : null
+	var/target_step_x = moving_target?.step_x
+	var/target_step_y = moving_target?.step_y
 
 	var/holding = user.get_active_held_item()
 	delay *= user.do_after_coefficent()
@@ -107,10 +112,10 @@
 		if(!(timed_action_flags & IGNORE_HELD_ITEM) && user.get_active_held_item() != holding)
 			. = FALSE
 			break
-		if(!(timed_action_flags & IGNORE_USER_LOC_CHANGE) && (user.loc != user_loc))
+		if(!(timed_action_flags & IGNORE_USER_LOC_CHANGE) && (user.loc != user_loc || user.step_x != user_step_x || user.step_y != user_step_y))
 			. = FALSE
 			break
-		if(!(timed_action_flags & IGNORE_TARGET_LOC_CHANGE) && target && (QDELETED(target_loc) || target_loc != target.loc))
+		if(!(timed_action_flags & IGNORE_TARGET_LOC_CHANGE) && target && (QDELETED(target_loc) || target_loc != target.loc || moving_target?.step_x != target_step_x || moving_target?.step_y != target_step_y))
 			. = FALSE
 			break
 		if(extra_checks && !extra_checks.Invoke())

@@ -7,6 +7,8 @@
 	hub = "Exadv1.spacestation13"
 	fps = 20
 	map_format = SIDE_MAP
+	// Let BYOND interpolate step offsets. TGMC's own Move and Enter still handle turf collisions.
+	movement_mode = PIXEL_MOVEMENT_MODE
 #ifdef FIND_REF_NO_CHECK_TICK
 	loop_checks = FALSE
 #endif

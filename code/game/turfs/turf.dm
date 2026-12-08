@@ -145,7 +145,7 @@
 /turf/clear_signal_refs()
 	return
 
-/turf/Enter(atom/movable/mover, direction)
+/turf/Enter(atom/movable/mover, direction, list/pixel_walk_bodies)
 	// Do not call ..()
 	// Byond's default turf/Enter() doesn't have the behaviour we want with Bump()
 	// By default byond will call Bump() on the first dense object in contents
@@ -171,6 +171,8 @@
 		if(thing.status_flags & INCORPOREAL)
 			continue
 		if(thing.Cross(mover))
+			continue
+		if(pixel_walk_bodies && thing in pixel_walk_bodies)
 			continue
 		var/signalreturn = SEND_SIGNAL(mover, COMSIG_MOVABLE_PREBUMP_MOVABLE, thing)
 		if(signalreturn & COMPONENT_MOVABLE_PREBUMP_STOPPED)

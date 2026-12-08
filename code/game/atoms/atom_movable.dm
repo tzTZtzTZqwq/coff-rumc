@@ -267,7 +267,7 @@
  *
  * Warning : Doesn't support well multi-tile diagonal moves
  */
-/atom/movable/Move(atom/newloc, direction, glide_size_override)
+/atom/movable/Move(atom/newloc, direction, glide_size_override, list/pixel_walk_bodies, datum/callback/pixel_pull_step)
 	var/atom/movable/pullee = pulling
 	if(!moving_from_pull)
 		check_pulling()
@@ -279,25 +279,31 @@
 	if(!direction)
 		direction = get_dir(src, newloc)
 
+	// The engine can also supply a numeric fourth argument. Only a list denotes a pixel walk.
+	var/pixel_walk = islist(pixel_walk_bodies)
+	if(!pixel_walk)
+		pixel_walk_bodies = null
 	var/can_pass_diagonally = NONE
 	if (direction & (direction - 1)) //Check if the first part of the diagonal move is possible
 		moving_diagonally = TRUE
 		if(!(atom_flags & DIRLOCK))
 			setDir(direction) //We first set the direction to prevent going through dir sensible object
-		if((direction & NORTH) && loc.Exit(src, NORTH) && get_step(loc, NORTH).Enter(src))
+		if((direction & NORTH) && loc.Exit(src, NORTH) && get_step(loc, NORTH).Enter(src, null, pixel_walk_bodies))
 			can_pass_diagonally = NORTH
-		else if((direction & SOUTH) && loc.Exit(src, SOUTH) && get_step(loc, SOUTH).Enter(src))
+		else if((direction & SOUTH) && loc.Exit(src, SOUTH) && get_step(loc, SOUTH).Enter(src, null, pixel_walk_bodies))
 			can_pass_diagonally = SOUTH
-		else if((direction & EAST) && loc.Exit(src, EAST) && get_step(loc, EAST).Enter(src))
+		else if((direction & EAST) && loc.Exit(src, EAST) && get_step(loc, EAST).Enter(src, null, pixel_walk_bodies))
 			can_pass_diagonally = EAST
-		else if((direction & WEST) && loc.Exit(src, WEST) && get_step(loc, WEST).Enter(src))
+		else if((direction & WEST) && loc.Exit(src, WEST) && get_step(loc, WEST).Enter(src, null, pixel_walk_bodies))
 			can_pass_diagonally = WEST
 		else
 			moving_diagonally = FALSE
 			return
 		moving_diagonally = FALSE
 		if(!get_step(loc, can_pass_diagonally)?.Exit(src, direction & ~can_pass_diagonally))
-			return Move(get_step(loc, can_pass_diagonally), can_pass_diagonally)
+			if(!pixel_walk)
+				return Move(get_step(loc, can_pass_diagonally), can_pass_diagonally)
+			return FALSE
 		if(!(atom_flags & DIRLOCK)) //We want to set the direction to be the one of the "second" diagonal move, aka not can_pass_diagonally
 			setDir(direction &~ can_pass_diagonally)
 
@@ -307,13 +313,16 @@
 		if(dir != direction && !(atom_flags & DIRLOCK))
 			setDir(direction)
 
-	var/enter_return_value = newloc.Enter(src)
+	var/enter_return_value = pixel_walk ? newloc.Enter(src, null, pixel_walk_bodies) : newloc.Enter(src)
 	if(!(enter_return_value & TURF_CAN_ENTER))
-		if(can_pass_diagonally && !(enter_return_value & TURF_ENTER_ALREADY_MOVED))
+		if(can_pass_diagonally && !pixel_walk && !(enter_return_value & TURF_ENTER_ALREADY_MOVED))
 			return Move(get_step(loc, can_pass_diagonally), can_pass_diagonally)
 		return
 
 	var/atom/oldloc = loc
+	// Do the follow step only after the puller's own path has cleared Enter and Exit.
+	if(pixel_pull_step && (!pixel_pull_step.Invoke() || QDELETED(src) || loc != oldloc))
+		return FALSE
 	//Early override for some cases like diagonal movement
 	if(glide_size_override)
 		set_glide_size(glide_size_override)
@@ -338,7 +347,7 @@
 
 	Moved(oldloc, direction)
 
-	if(pulling && pulling == pullee && pulling != moving_from_pull) //we were pulling a thing and didn't lose it during our move.
+	if(!pixel_pull_step && pulling && pulling == pullee && pulling != moving_from_pull) //we were pulling a thing and didn't lose it during our move.
 		if(pulling.anchored)
 			stop_pulling()
 		else

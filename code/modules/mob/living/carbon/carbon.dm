@@ -16,6 +16,9 @@
 	return ..()
 
 /mob/living/carbon/Moved(atom/old_loc, movement_dir, forced = FALSE, list/old_locs)
+	if(forced && loc != old_loc)
+		step_x = 0
+		step_y = 0
 	. = ..()
 	if(nutrition && stat != DEAD)
 		adjust_nutrition(-HUNGER_FACTOR * 0.1 * ((m_intent == MOVE_INTENT_RUN) ? 2 : 1))

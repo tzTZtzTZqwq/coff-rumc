@@ -680,6 +680,10 @@
 /mob/living/proc/set_pull_offsets(mob/living/pulled_mob)
 	if(pulled_mob.buckled)
 		return //don't make them change direction or offset them if they're buckled into something.
+	var/mob/living/carbon/human/pixel_puller = src
+	if(client && istype(pixel_puller) && pixel_puller.get_pixel_pull_target() == pulled_mob)
+		reset_pull_offsets(pulled_mob)
+		return
 	if(pulled_mob.loc == loc)
 		reset_pull_offsets(pulled_mob)
 		return
