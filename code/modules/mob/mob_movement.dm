@@ -119,7 +119,7 @@
 	var/tile_slowdown = mob.next_move_slowdown
 	var/add_delay = mob.cached_multiplicative_slowdown + tile_slowdown
 	mob.next_move_slowdown = 0
-	var/pixel_walk = iscarbon(L) && !HAS_TRAIT(L, TRAIT_GRID_MOVEMENT) && !L.lying_angle && !L.throwing && !L.inertia_dir && isopenturf(L.loc) && !isspaceturf(L.loc)
+	var/pixel_walk = iscarbon(L) && HAS_TRAIT(L, TRAIT_PIXEL_MOVEMENT) && !L.lying_angle && !L.throwing && !L.inertia_dir && isopenturf(L.loc) && !isspaceturf(L.loc)
 	if(!pixel_walk)
 		mob.set_glide_size(DELAY_TO_GLIDE_SIZE(add_delay * ((NSCOMPONENT(direction) && EWCOMPONENT(direction)) ? DIAG_MOVEMENT_ADDED_DELAY_MULTIPLIER : 1))) // set it now in case of pulled objects
 	//If the move was recent, count using old_move_delay
@@ -193,7 +193,7 @@
 /mob/living/carbon/proc/move_in_pixels(direction, pixels, allow_push = FALSE, mob/living/carbon/human/pulled_human, pull_distance)
 	var/delta_x = (direction & EAST ? 1 : 0) - (direction & WEST ? 1 : 0)
 	var/delta_y = (direction & NORTH ? 1 : 0) - (direction & SOUTH ? 1 : 0)
-	if(pixels <= 0 || HAS_TRAIT(src, TRAIT_GRID_MOVEMENT) || !isturf(loc) || (!delta_x && !delta_y))
+	if(pixels <= 0 || !HAS_TRAIT(src, TRAIT_PIXEL_MOVEMENT) || !isturf(loc) || (!delta_x && !delta_y))
 		return FALSE
 	var/list/checked_bodies = list()
 	var/list/blocking_bodies = allow_push ? list() : null
@@ -273,7 +273,7 @@
 		if(body == src || QDELETED(body) || !isturf(body.loc) || body.status_flags & INCORPOREAL || CHECK_MULTIPLE_BITFIELDS(body.pass_flags, HOVERING))
 			continue
 		// Let Enter and Bump handle grid movers when the step crosses a tile boundary.
-		if(HAS_TRAIT(body, TRAIT_GRID_MOVEMENT))
+		if(!HAS_TRAIT(body, TRAIT_PIXEL_MOVEMENT))
 			continue
 		if(body.CanPass(src, start_turf))
 			continue
@@ -308,10 +308,10 @@
 
 /// Human-to-human pulls use pixel following while both are on ordinary floors.
 /mob/living/carbon/proc/get_pixel_pull_target()
-	if(!ishuman(src) || !ishuman(pulling) || HAS_TRAIT(src, TRAIT_GRID_MOVEMENT) || lying_angle || buckled || throwing || inertia_dir || !isopenturf(loc) || isspaceturf(loc))
+	if(!ishuman(src) || !ishuman(pulling) || !HAS_TRAIT(src, TRAIT_PIXEL_MOVEMENT) || lying_angle || buckled || throwing || inertia_dir || !isopenturf(loc) || isspaceturf(loc))
 		return null
 	var/mob/living/carbon/human/body = pulling
-	if(QDELETED(body) || HAS_TRAIT(body, TRAIT_GRID_MOVEMENT) || body.pulledby != src || body.anchored || body.buckled || body.throwing || body.inertia_dir || z != body.z || !isopenturf(body.loc) || isspaceturf(body.loc))
+	if(QDELETED(body) || !HAS_TRAIT(body, TRAIT_PIXEL_MOVEMENT) || body.pulledby != src || body.anchored || body.buckled || body.throwing || body.inertia_dir || z != body.z || !isopenturf(body.loc) || isspaceturf(body.loc))
 		return null
 	return body
 

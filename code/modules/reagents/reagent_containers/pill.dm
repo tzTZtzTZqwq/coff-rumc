@@ -38,6 +38,7 @@
 			reagents.reaction(M, INGEST)
 			reagents.trans_to(M, reagents.total_volume, transfer_to_stomach = TRUE)
 
+		on_swallowed(M)
 		qdel(src)
 		return TRUE
 
@@ -52,7 +53,7 @@
 
 		var/ingestion_time = max(1 SECONDS, 3 SECONDS - 1 SECONDS * user.skills.getRating(SKILL_MEDICAL))
 
-		if(!do_after(user, ingestion_time, NONE, M, BUSY_ICON_FRIENDLY, BUSY_ICON_MEDICAL))
+		if(!do_after(user, ingestion_time, NONE, M, BUSY_ICON_FRIENDLY, BUSY_ICON_MEDICAL) || QDELETED(src))
 			return
 
 		user.dropItemToGround(src) //icon update
@@ -60,6 +61,7 @@
 		var/rgt_list_text = get_reagent_list_text()
 
 		log_combat(user, M, "fed", src, "Reagents: [rgt_list_text]")
+		on_swallowed(M)
 
 		if(reagents.total_volume)
 			record_reagent_consumption(reagents.total_volume, reagents.reagent_list, user, M)
@@ -72,6 +74,10 @@
 			return TRUE
 
 		return FALSE
+
+/// Applies the effects of swallowing the pill itself, including when someone else feeds it.
+/obj/item/reagent_containers/pill/proc/on_swallowed(mob/target)
+	return
 
 /obj/item/reagent_containers/pill/afterattack(obj/target, mob/user, proximity)
 	if(!proximity)
@@ -292,3 +298,27 @@
 	pill_desc = "A meralyne and dermaline pill. Heals brute damage at a higher rate than bicaridine and heals burn damage at a higher rate than kelotane"
 	list_reagents = list(/datum/reagent/medicine/meralyne = 7.5, /datum/reagent/medicine/dermaline = 7.5)
 	pill_id = 19
+
+/obj/item/reagent_containers/pill/pixel_movement
+	name = "红色移动药丸"
+	desc = "吞下后，可以逐像素移动。"
+	icon_state = "pill12"
+	pill_desc = null
+
+/obj/item/reagent_containers/pill/pixel_movement/on_swallowed(mob/target)
+	if(!iscarbon(target))
+		return
+	ADD_TRAIT(target, TRAIT_PIXEL_MOVEMENT, MOVEMENT_PILL_TRAIT)
+	to_chat(target, span_notice("已切换为逐像素移动。"))
+
+/obj/item/reagent_containers/pill/grid_movement
+	name = "蓝色移动药丸"
+	desc = "吞下后，恢复按格移动。"
+	icon_state = "pill8"
+	pill_desc = null
+
+/obj/item/reagent_containers/pill/grid_movement/on_swallowed(mob/target)
+	if(!iscarbon(target))
+		return
+	REMOVE_TRAIT(target, TRAIT_PIXEL_MOVEMENT, null)
+	to_chat(target, span_notice("已恢复按格移动。"))

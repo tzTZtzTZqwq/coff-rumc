@@ -1,9 +1,9 @@
 /mob/living/carbon/Initialize(mapload)
 	. = ..()
 	adjust_nutrition_speed(0)
-	RegisterSignal(src, SIGNAL_ADDTRAIT(TRAIT_GRID_MOVEMENT), PROC_REF(on_grid_movement_gained))
+	RegisterSignal(src, SIGNAL_REMOVETRAIT(TRAIT_PIXEL_MOVEMENT), PROC_REF(on_pixel_movement_lost))
 
-/mob/living/carbon/proc/on_grid_movement_gained(datum/source)
+/mob/living/carbon/proc/on_pixel_movement_lost(datum/source)
 	SIGNAL_HANDLER
 	step_x = 0
 	step_y = 0
