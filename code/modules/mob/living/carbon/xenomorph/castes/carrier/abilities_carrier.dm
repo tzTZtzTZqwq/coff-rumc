@@ -1,17 +1,10 @@
-#define LARVAL_HUGGER "larval hugger"
-#define CLAWED_HUGGER "clawed hugger"
-#define NEURO_HUGGER "neurotoxin hugger"
-#define ACID_HUGGER "acid hugger"
-#define RESIN_HUGGER "resin hugger"
-#define OZELOMELYN_HUGGER "ozelomelyn hugger"
-
-//List of huggie types
-GLOBAL_LIST_INIT(hugger_type_list, list(
-	/obj/item/clothing/mask/facehugger/larval,
-	/obj/item/clothing/mask/facehugger/combat/slash,
-	/obj/item/clothing/mask/facehugger/combat/chem_injector/ozelomelyn,
-	/obj/item/clothing/mask/facehugger/combat/acid,
-	/obj/item/clothing/mask/facehugger/combat/resin,
+// Key each option by its type so translations do not affect selection or button icons.
+GLOBAL_LIST_INIT(hugger_choices, list(
+	/obj/item/clothing/mask/facehugger/larval = image('icons/Xeno/actions/carrier.dmi', icon_state = "larval hugger"),
+	/obj/item/clothing/mask/facehugger/combat/slash = image('icons/Xeno/actions/carrier.dmi', icon_state = "clawed hugger"),
+	/obj/item/clothing/mask/facehugger/combat/chem_injector/ozelomelyn = image('icons/Xeno/actions/carrier.dmi', icon_state = "ozelomelyn hugger"),
+	/obj/item/clothing/mask/facehugger/combat/acid = image('icons/Xeno/actions/carrier.dmi', icon_state = "acid hugger"),
+	/obj/item/clothing/mask/facehugger/combat/resin = image('icons/Xeno/actions/carrier.dmi', icon_state = "resin hugger"),
 ))
 
 GLOBAL_LIST_INIT(hugger_to_ammo, list(
@@ -20,15 +13,6 @@ GLOBAL_LIST_INIT(hugger_to_ammo, list(
 	/obj/item/clothing/mask/facehugger/combat/chem_injector/ozelomelyn = /datum/ammo/xeno/hugger/ozelomelyn,
 	/obj/item/clothing/mask/facehugger/combat/acid = /datum/ammo/xeno/hugger/acid,
 	/obj/item/clothing/mask/facehugger/combat/resin = /datum/ammo/xeno/hugger/resin,
-))
-
-//List of huggie images
-GLOBAL_LIST_INIT(hugger_images_list,  list(
-	LARVAL_HUGGER = image('icons/Xeno/actions/carrier.dmi', icon_state = LARVAL_HUGGER),
-	CLAWED_HUGGER = image('icons/Xeno/actions/carrier.dmi', icon_state = CLAWED_HUGGER),
-	OZELOMELYN_HUGGER = image('icons/Xeno/actions/carrier.dmi', icon_state = OZELOMELYN_HUGGER),
-	ACID_HUGGER = image('icons/Xeno/actions/carrier.dmi', icon_state = ACID_HUGGER),
-	RESIN_HUGGER = image('icons/Xeno/actions/carrier.dmi', icon_state = RESIN_HUGGER),
 ))
 
 // ***************************************
@@ -150,7 +134,7 @@ GLOBAL_LIST_INIT(hugger_images_list,  list(
 // ***************************************
 /datum/action/ability/xeno_action/spawn_hugger
 	name = "Spawn Facehugger"
-	desc = "生成一只储存在你身上的抱脸虫."
+	desc = "增加一只抱脸虫储备。使用/投掷抱脸虫时会按选定类型取出。"
 	action_icon_state = "spawn_hugger"
 	action_icon = 'icons/Xeno/actions/carrier.dmi'
 	ability_cost = 150
@@ -279,40 +263,43 @@ GLOBAL_LIST_INIT(hugger_images_list,  list(
 
 /datum/action/ability/xeno_action/choose_hugger_type/give_action(mob/living/L)
 	. = ..()
-	xeno_owner.selected_hugger_type = GLOB.hugger_type_list[1] //Set our default
+	xeno_owner.selected_hugger_type = GLOB.hugger_choices[1] //Set our default
 	update_button_icon() //Update immediately to get our default
 
 /datum/action/ability/xeno_action/choose_hugger_type/update_button_icon()
-	var/atom/A = xeno_owner.selected_hugger_type
-	action_icon_state = initial(A.name)
+	var/image/hugger_icon = GLOB.hugger_choices[xeno_owner?.selected_hugger_type]
+	action_icon_state = hugger_icon ? hugger_icon.icon_state : initial(action_icon_state)
 	return ..()
 
 /datum/action/ability/xeno_action/choose_hugger_type/alternate_action_activate()
-	var/i = GLOB.hugger_type_list.Find(xeno_owner.selected_hugger_type)
-	if(length(GLOB.hugger_type_list) == i)
-		xeno_owner.selected_hugger_type = GLOB.hugger_type_list[1]
-	else
-		xeno_owner.selected_hugger_type = GLOB.hugger_type_list[i+1]
-
-	var/atom/A = xeno_owner.selected_hugger_type
-	to_chat(xeno_owner, span_notice("我们现在在使用生成抱脸虫能力时将生成 <b>[initial(A.name)]\s </b>."))
-	xeno_owner.balloon_alert(xeno_owner,"[initial(A.name)]")
-	update_button_icon()
-	succeed_activate()
+	var/current_index = GLOB.hugger_choices.Find(xeno_owner.selected_hugger_type)
+	var/next_index = (current_index % length(GLOB.hugger_choices)) + 1
+	if(select_hugger_type(GLOB.hugger_choices[next_index]))
+		succeed_activate()
 	return COMSIG_KB_ACTIVATED
 
 /datum/action/ability/xeno_action/choose_hugger_type/action_activate()
-	var/hugger_choice = show_radial_menu(owner, owner, GLOB.hugger_images_list, radius = 48)
-	if(!hugger_choice)
+	var/list/radial_choices = list()
+	var/list/types_by_choice = list()
+	for(var/hugger_type as anything in GLOB.hugger_choices)
+		var/image/hugger_icon = GLOB.hugger_choices[hugger_type]
+		radial_choices[hugger_icon.icon_state] = hugger_icon
+		types_by_choice[hugger_icon.icon_state] = hugger_type
+	var/choice = show_radial_menu(owner, owner, radial_choices, radius = 48)
+	if(!choice || QDELETED(src) || !select_hugger_type(types_by_choice[choice]))
 		return
-	for(var/obj/item/clothing/mask/facehugger/hugger_type AS in GLOB.hugger_type_list)
-		if(initial(hugger_type.name) == hugger_choice)
-			xeno_owner.selected_hugger_type = hugger_type
-			break
-	to_chat(xeno_owner, span_notice("我们现在在使用生成抱脸虫能力时将生成 <b>[hugger_choice]\s </b>."))
-	xeno_owner.balloon_alert(xeno_owner, "[hugger_choice]")
-	update_button_icon()
 	return succeed_activate()
+
+/datum/action/ability/xeno_action/choose_hugger_type/proc/select_hugger_type(hugger_type)
+	if(QDELETED(xeno_owner) || !(hugger_type in GLOB.hugger_choices))
+		return FALSE
+	xeno_owner.selected_hugger_type = hugger_type
+	var/obj/item/clothing/mask/facehugger/hugger = hugger_type
+	var/hugger_name = initial(hugger.name)
+	to_chat(xeno_owner, span_notice("我们现在会从储备中取出<b>[hugger_name]</b>。"))
+	xeno_owner.balloon_alert(xeno_owner, hugger_name)
+	update_button_icon()
+	return TRUE
 
 /datum/action/ability/xeno_action/build_hugger_turret
 	name = "Build Hugger Turret"

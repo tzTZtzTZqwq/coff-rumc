@@ -387,8 +387,8 @@
 /datum/action/ability/xeno_action/sow
 	name = "Sow"
 	desc = "播下一颗异形植物的种子."
-	action_icon_state = "place_trap"
-	action_icon = 'icons/Xeno/actions/construction.dmi'
+	action_icon_state = HEAL_PLANT
+	action_icon = 'icons/Xeno/actions/hivelord.dmi'
 	ability_cost = 200
 	cooldown_duration = 45 SECONDS
 	use_state_flags = ABILITY_USE_LYING
@@ -418,22 +418,28 @@
 	return succeed_activate()
 
 /datum/action/ability/xeno_action/sow/update_button_icon()
-	button.overlays.Cut()
-	if(xeno_owner)
-		button.overlays += image('icons/Xeno/actions/hivelord.dmi', button, initial(xeno_owner.selected_plant.name))
+	var/plant_icon_state = GLOB.plant_choice_by_type[xeno_owner?.selected_plant]
+	action_icon_state = plant_icon_state ? plant_icon_state : initial(action_icon_state)
 	return ..()
 
 ///Shows a radial menu to pick the plant they wish to put down when they use the ability
 /datum/action/ability/xeno_action/sow/proc/choose_plant()
 	var/plant_choice = show_radial_menu(owner, owner, GLOB.plant_images_list, radius = 48)
-	if(!plant_choice)
+	if(QDELETED(src) || !plant_choice)
 		return
-	for(var/obj/structure/xeno/plant/current_plant AS in GLOB.plant_type_list)
-		if(initial(current_plant.name) == plant_choice)
-			xeno_owner.selected_plant = current_plant
-			break
-	xeno_owner.balloon_alert(xeno_owner, "[plant_choice]")
-	update_button_icon()
+	select_plant(plant_choice)
+
+/datum/action/ability/xeno_action/sow/proc/select_plant(plant_choice)
+	if(QDELETED(xeno_owner))
+		return FALSE
+	for(var/obj/structure/xeno/plant/plant_type as anything in GLOB.plant_choice_by_type)
+		if(GLOB.plant_choice_by_type[plant_type] != plant_choice)
+			continue
+		xeno_owner.selected_plant = plant_type
+		xeno_owner.balloon_alert(xeno_owner, initial(plant_type.name))
+		update_button_icon()
+		return TRUE
+	return FALSE
 
 /datum/action/ability/xeno_action/sow/alternate_action_activate()
 	INVOKE_ASYNC(src, PROC_REF(choose_plant))

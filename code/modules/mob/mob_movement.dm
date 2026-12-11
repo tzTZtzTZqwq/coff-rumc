@@ -269,6 +269,7 @@
 	var/turf/start_turf = loc
 	var/tile_size = world.icon_size
 	var/requested_pixels = pixels
+	var/mob/living/carbon/xenomorph/xeno_walker = src
 	for(var/mob/living/carbon/body in range(1, start_turf))
 		if(body == src || QDELETED(body) || !isturf(body.loc) || body.status_flags & INCORPOREAL || CHECK_MULTIPLE_BITFIELDS(body.pass_flags, HOVERING))
 			continue
@@ -278,6 +279,9 @@
 		if(body.CanPass(src, start_turf))
 			continue
 		checked_bodies += body
+		// A hive-mate that would let us swap at tile scale can be passed at pixel scale.
+		if(istype(xeno_walker) && xeno_walker.can_pass_pixel_hivemate(body))
+			continue
 		var/separation_x = (start_turf.x - body.x) * tile_size + step_x - body.step_x
 		var/separation_y = (start_turf.y - body.y) * tile_size + step_y - body.step_y
 		var/previous_overlap = max(0, PIXEL_WALK_BODY_SIZE - abs(separation_x)) * max(0, PIXEL_WALK_BODY_SIZE - abs(separation_y))

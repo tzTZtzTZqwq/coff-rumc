@@ -94,7 +94,7 @@
 	return TRUE
 
 
-/proc/Get_Angle(atom/start, atom/end)//For beams.
+/proc/Get_Angle(atom/start, atom/end, use_step_offsets = FALSE)//For beams.
 	if(!start || !end)
 		return 0
 	if(!start.z)
@@ -105,8 +105,22 @@
 		end = get_turf(end)
 		if(!end)
 			CRASH("Get_Angle called for inexisting atoms (end): start loc = [isnull(start?.loc) ? "null loc" : start.loc], start = [isnull(start) ? "null" : start], end loc = [isnull(end?.loc) ? "null loc" : end.loc], end = [isnull(end) ? "null" : end].") //Atoms are not on turfs.
-	var/dy = (32 * end.y + end.pixel_y) - (32 * start.y + start.pixel_y)
-	var/dx = (32 * end.x + end.pixel_x) - (32 * start.x + start.pixel_x)
+	var/tile_size = use_step_offsets ? world.icon_size : 32
+	var/dy = tile_size * (end.y - start.y)
+	var/dx = tile_size * (end.x - start.x)
+	if(use_step_offsets)
+		// Sprite offsets can align oversized icons without moving the body itself.
+		var/atom/movable/start_mover = start
+		var/atom/movable/end_mover = end
+		if(istype(start_mover))
+			dx -= start_mover.step_x
+			dy -= start_mover.step_y
+		if(istype(end_mover))
+			dx += end_mover.step_x
+			dy += end_mover.step_y
+	else
+		dx += end.pixel_x - start.pixel_x
+		dy += end.pixel_y - start.pixel_y
 	if(!dy)
 		return (dx >= 0) ? 90 : 270
 	. = arctan(dx / dy)

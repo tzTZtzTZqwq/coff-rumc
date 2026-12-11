@@ -557,6 +557,17 @@ Returns TRUE when loc_weeds_type changes. Returns FALSE when it doesn’t change
 			return SWAPPING
 	return NO_SWAP
 
+/// Keep the normal hive-mate swap restrictions while letting pixel walkers pass in place.
+/mob/living/carbon/xenomorph/proc/can_pass_pixel_hivemate(mob/living/carbon/target)
+	if(!issamexenohive(target) || anchored || buckled || now_pushing || target.anchored || target.buckled)
+		return FALSE
+	if(target.pulledby && target.pulledby != src && target.restrained())
+		return FALSE
+	var/mob/living/held_mob = target.pulling
+	if(istype(held_mob) && held_mob.restrained())
+		return FALSE
+	return return_mob_swap_mode(target) != NO_SWAP
+
 /mob/living/carbon/xenomorph/equip_to_slot(obj/item/item_to_equip, slot, bitslot)
 	. = ..()
 	if(bitslot)

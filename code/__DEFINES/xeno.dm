@@ -110,12 +110,12 @@ GLOBAL_LIST_INIT(defiler_toxins_typecache_list, typecacheof(list(
 	/datum/status_effect/stacking/intoxicated,
 )))
 
-//List of plant types
-GLOBAL_LIST_INIT(plant_type_list, list(
-	/obj/structure/xeno/plant/heal_fruit,
-	/obj/structure/xeno/plant/armor_fruit,
-	/obj/structure/xeno/plant/plasma_fruit,
-	/obj/structure/xeno/plant/stealth_plant
+// Stable radial menu key and button icon state for each plant type.
+GLOBAL_LIST_INIT(plant_choice_by_type, list(
+	/obj/structure/xeno/plant/heal_fruit = HEAL_PLANT,
+	/obj/structure/xeno/plant/armor_fruit = ARMOR_PLANT,
+	/obj/structure/xeno/plant/plasma_fruit = PLASMA_PLANT,
+	/obj/structure/xeno/plant/stealth_plant = STEALTH_PLANT
 ))
 
 //List of plant images
