@@ -1,6 +1,18 @@
 /mob/living/carbon/Initialize(mapload)
 	. = ..()
 	adjust_nutrition_speed(0)
+	RegisterSignal(src, SIGNAL_ADDTRAIT(TRAIT_GRID_MOVEMENT), PROC_REF(on_grid_movement_gained))
+
+/mob/living/carbon/proc/on_grid_movement_gained(datum/source)
+	SIGNAL_HANDLER
+	step_x = 0
+	step_y = 0
+	// Restore the normal bounds if pixel movement replaced them with a centered point.
+	if(bound_width == 1 && bound_height == 1 && bound_x == world.icon_size / 2 && bound_y == world.icon_size / 2)
+		bound_width = initial(bound_width)
+		bound_height = initial(bound_height)
+		bound_x = initial(bound_x)
+		bound_y = initial(bound_y)
 
 /mob/living/carbon/Destroy()
 	if(afk_status == MOB_RECENTLY_DISCONNECTED)

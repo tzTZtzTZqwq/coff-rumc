@@ -133,6 +133,8 @@
 #define TRAIT_TOO_TALL "too_tall"
 #define TRAIT_MOVE_VENTCRAWLING "move_ventcrawling"
 #define VENTCRAWLING_TRAIT "ventcrawling_trait"
+/// Uses tile movement and tile-based pushing and pulling for this carbon mob.
+#define TRAIT_GRID_MOVEMENT "grid_movement"
 
 #define ABSTRACT_ITEM_TRAIT "abstract_item"
 /// A trait given by any status effect
