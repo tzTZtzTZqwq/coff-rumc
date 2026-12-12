@@ -1,6 +1,6 @@
 /datum/supply_packs/explosives
 	containertype = /obj/structure/closet/crate/ammo
-	group = "Explosives"
+	group = "爆炸物"
 
 /datum/supply_packs/explosives/explosives_mines
 	name = "Claymore mines"
